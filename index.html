@@ -301,9 +301,15 @@
   #footer a.support .ic { color: #ff5e6c; }
   /* about: there when you look for it, quiet otherwise */
   #footer a.about { color: var(--muted); }
-  /* phones: "♥ Support" — the brand name drops, the full label stays for screen readers */
+  /* phones: "♥ Support TD" — the short name, the full label stays for screen readers */
+  #footer a.support .ss { display: none; }
   @media (max-width: 560px) {
     #footer a.support .sl { display: none; }
+    #footer a.support .ss { display: inline; }
+  }
+  /* narrower than ~375px, "TD" would push the credit into an ellipsis */
+  @media (max-width: 374px) {
+    #footer a.support .ss { display: none; }
   }
   /* the name reads as part of the sentence: soft text colour, faint underline */
   #footer a.author {
@@ -526,6 +532,62 @@
   }
   #meter span.on::after { opacity: 1; }
 
+  /* spectrum: an optional drawer at the top of the station card. The tab sits on
+     the card's top edge; the drawer opens by easing its grid row from 0fr to 1fr,
+     so the card grows upward smoothly without measuring heights in script.
+     Opening is a touch slower than closing, like the genre menu. */
+  #specToggle {
+    /* top-right corner, above the back / hold / favourite buttons */
+    position: absolute; right: 14px; bottom: 100%; margin: 0;
+    width: fit-content; height: 22px; padding: 0 12px;
+    display: inline-flex; align-items: center; gap: 6px;
+    border-bottom: 0; border-radius: 10px 10px 0 0;
+    color: var(--muted); transform-origin: 50% 100%;
+    transition: color 150ms ease, border-color 150ms ease, transform 160ms var(--ease-out);
+  }
+  #specToggle::before { content: ''; position: absolute; inset: -12px -10px -6px; }  /* ~46px thumb target */
+  #specToggle svg { width: 12px; height: 12px; display: block; }
+  #specToggle .chev { width: 9px; height: 9px; transition: transform 220ms var(--ease-out); }
+  #specToggle[aria-expanded="true"] { color: var(--accent); }
+  #specToggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  #specToggle:focus-visible { outline-color: var(--accent); }
+  @media (hover: hover) and (pointer: fine) {
+    #specToggle:hover { color: var(--text); border-color: var(--accent); }
+    #specToggle[aria-expanded="true"]:hover { color: var(--accent); }
+  }
+
+  #spec {
+    display: grid; grid-template-rows: 0fr; opacity: 0;
+    transition: grid-template-rows 200ms var(--ease-out), opacity 120ms ease;
+  }
+  #spec > .spec-inner { min-height: 0; overflow: hidden; }
+  #panel.spec-open #spec {
+    grid-template-rows: 1fr; opacity: 1;
+    transition: grid-template-rows 320ms var(--ease-out), opacity 220ms ease 60ms;
+  }
+  .spec-box {
+    position: relative; height: 72px; margin-bottom: 12px; padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+    transform: translateY(6px); transition: transform 320ms var(--ease-out);
+  }
+  #panel.spec-open .spec-box { transform: none; }
+  #specCanvas {
+    display: block; width: 100%; height: 100%;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 40%, transparent));
+  }
+  /* shown only while the bars are simulated, so nobody mistakes them for a reading */
+  #specTag {
+    position: absolute; top: 0; right: 0;
+    font-size: 9px; line-height: 1; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--muted); padding: 3px 0 4px 6px;
+    background: rgb(7, 11, 22);       /* sits over the top-right dots, so they don't show through */
+  }
+  #specTag[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    #spec, #panel.spec-open #spec { transition: opacity 160ms ease; }
+    .spec-box, #panel.spec-open .spec-box { transform: none; transition: none; }
+  }
+
   /* power-on overlay — seen once, so it gets a real exit */
   #intro {
     position: fixed; inset: 0; display: grid; place-items: center;
@@ -696,6 +758,18 @@
 <div id="genreMenu" role="menu" aria-label="Station genre"></div>
 
 <div id="panel">
+  <button id="specToggle" aria-expanded="false" aria-controls="spec" aria-label="Show spectrum" title="Show spectrum (V)">
+    <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 10V6M6 10V2M10 10V5"/></svg>
+    <svg class="chev" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 6.5 3-3 3 3"/></svg>
+  </button>
+  <div id="spec">
+    <div class="spec-inner">
+      <div class="spec-box">
+        <canvas id="specCanvas" aria-hidden="true"></canvas>
+        <span id="specTag" title="This station doesn't share its audio with the browser, so these bars are an animation, not a reading" hidden>Simulated</span>
+      </div>
+    </div>
+  </div>
   <div class="name-row">
     <div id="name" class="empty">Searching the airwaves</div>
     <button id="back" class="icon-btn" aria-label="Back to previous station" title="Back to previous station (B)" hidden>
@@ -726,10 +800,10 @@
 <footer id="footer">
   <span class="links">
     <!-- opens in a new tab so the station keeps playing.
-         Phones show "♥ Support"; the aria-label keeps the full name for screen readers -->
+         Phones show "♥ Support TD"; the aria-label keeps the full name for screen readers -->
     <a class="support" href="https://buy.stripe.com/eVq00k29E8WLgbd6dx8so00" target="_blank" rel="noopener" aria-label="Support TerraDial">
       <svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.7 4.5c2.2 0 3.7 1.2 5.3 3.1 1.6-1.9 3.1-3.1 5.3-3.1 3.7 0 5.8 3.7 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>
-      <span>Support<span class="sl"> TerraDial</span></span>
+      <span>Support<span class="sl"> TerraDial</span><span class="ss"> TD</span></span>
     </a>
     <!-- a real link to #about, so it works (and can be shared) even before the script runs -->
     <a class="about" href="#about" aria-haspopup="dialog">About</a>
@@ -759,6 +833,7 @@
       <li>Back (the arrow) returns to the station you were just on.</li>
       <li>The heart saves a station to Favourites. Favourites are kept in your browser, with no account needed.</li>
       <li>Where a station shares it, you'll see the song that's playing.</li>
+      <li>The bars tab on top of the station card opens a live spectrum of what you're hearing. Some stations don't let the browser read their audio; for those the bars are a simulation, and say so.</li>
     </ul>
 
     <h3>Is TerraDial free?</h3>
@@ -773,6 +848,7 @@
       <li><kbd>F</kbd>Save or remove a favourite</li>
       <li><kbd>L</kbd>Hold or release the station</li>
       <li><kbd>B</kbd>Back to the previous station</li>
+      <li><kbd>V</kbd>Show or hide the spectrum</li>
     </ul>
 
     <h3>Who made it?</h3>
@@ -1188,6 +1264,7 @@ function silentWavUrl() {
 }
 
 let ctx, master, noiseGain, musicGain, pingIn, pingGain, analyser, freq, wave;
+let specAnalyser, specData;      // finer FFT for the spectrum drawer, read only while it's open
 let muted = false;
 
 function initAudio() {
@@ -1238,6 +1315,18 @@ function initAudio() {
   src.connect(musicGain);
   src.connect(analyser);
   musicGain.connect(master);
+
+  // spectrum: 4096-point FFT (~11 Hz per bin) so the 1/3-octave bass bands
+  // each get their own data, while still reacting within ~85 ms.
+  // An analyser only does the FFT when it's read, so a closed drawer costs nothing.
+  specAnalyser = ctx.createAnalyser();
+  specAnalyser.fftSize = 4096;
+  specAnalyser.minDecibels = -85;
+  specAnalyser.maxDecibels = -22;
+  specAnalyser.smoothingTimeConstant = 0.5;
+  specData = new Uint8Array(specAnalyser.frequencyBinCount);
+  src.connect(specAnalyser);
+  layoutSpecBins();
 
   // unlock both players while we're still inside the click
   const blip = silentWavUrl();
@@ -1459,6 +1548,7 @@ addEventListener('keydown', e => {
   if ((e.key === 'f' || e.key === 'F') && current) toggleFav(current);
   if ((e.key === 'l' || e.key === 'L') && current) setHeld(!held, true);
   if (e.key === 'b' || e.key === 'B') goBack();
+  if (e.key === 'v' || e.key === 'V') setSpecOpen(!specOpen);
 });
 
 /* ---------- now playing (via the Cloudflare Worker) ----------
@@ -1540,7 +1630,10 @@ function renderStatus() {
 }
 
 // set only when the tuned station changes, never per frame
-function setAccent(color) { document.documentElement.style.setProperty('--accent', color); }
+function setAccent(color) {
+  document.documentElement.style.setProperty('--accent', color);
+  setSpecColor(color);
+}
 
 // tiny blur crossfade so the station name doesn't hard-swap
 function morph(el) {
@@ -1814,6 +1907,258 @@ function drawStatic() {
   sx.putImageData(img, 0, 0);
 }
 
+/* ---------- spectrum drawer ----------
+   Optional bars at the top of the station card, drawn on a small canvas from the
+   main loop, only while the drawer is open (or closing).
+     real   → CORS stations: the FFT, grouped into the 31 1/3-octave bands
+     fake   → direct-play stations, whose audio the browser won't let us read: a
+              generated spectrum shaped by the station's genre, labelled Simulated
+     search → buffering: a soft hump sweeps across in step with the sonar ping
+     idle   → nothing on air: a row of dim dots, drawn once, then no redraws
+   Every mode feeds the same smoothing (fast rise, slow fall) and falling peak
+   caps, so switching between them never jumps. Bars fade with signal strength,
+   just like the music does. */
+const SPEC_KEY = 'terradial.spectrum.v1';
+// the 31 standard 1/3-octave bands (ISO 266 centres, 20 Hz to 20 kHz): the
+// layout of graphic EQs and hardware spectrum analysers. Same on every screen.
+const SPEC_BANDS = [20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500,
+  630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000];
+const THIRD = Math.pow(2, 1 / 6);              // a band runs from centre / THIRD to centre × THIRD
+const panelEl = $('panel'), specToggle = $('specToggle');
+const specCanvas = $('specCanvas'), specTag = $('specTag');
+const sg = specCanvas.getContext('2d');
+let specOpen = false, specDrawUntil = 0, specIdle = false, specLastDraw = 0;
+let specW = 0, specH = 0, specDpr = 1, specN = 0;
+let specVal, specPeak, specPeakV, specPeakHold, specSeed, specBins = null;
+let specColor = '#5ef2ff', specFill = null, specFloor = '', specRGB = '94, 242, 255';
+
+// Fake spectra by genre: tempo, how hard the kick and hi-hat hit, and how fast
+// the energy falls off toward the treble. News is shaped like speech instead.
+const SPEC_FAKE = {
+  electronic: { bpm: 124, kick: 0.5, hat: 0.24, tilt: 0.42 },
+  hiphop:     { bpm: 90,  kick: 0.55, hat: 0.14, tilt: 0.5 },
+  rock:       { bpm: 122, kick: 0.32, hat: 0.22, tilt: 0.28 },
+  pop:        { bpm: 112, kick: 0.38, hat: 0.18, tilt: 0.36 },
+  jazz:       { bpm: 132, kick: 0.12, hat: 0.2, tilt: 0.4 },
+  world:      { bpm: 104, kick: 0.28, hat: 0.15, tilt: 0.36 },
+  classical:  { bpm: 0,   kick: 0, hat: 0, tilt: 0.5 },
+  news:       { speech: true },
+  other:      { bpm: 116, kick: 0.3, hat: 0.16, tilt: 0.38 }
+};
+const sClamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const sStep = (a, b, v) => { const x = sClamp((v - a) / (b - a)); return x * x * (3 - 2 * x); };
+
+function setSpecColor(color) {
+  specColor = color;
+  const n = parseInt(color.slice(1), 16);
+  specRGB = `${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255}`;
+  specFill = null;               // rebuilt on the next paint
+  specIdle = false;
+}
+
+// canvas size follows the card's width; the column count is always 31
+function sizeSpec() {
+  const w = specCanvas.clientWidth, h = specCanvas.clientHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (!w || !h || (w === specW && h === specH && dpr === specDpr)) return;
+  specW = w; specH = h; specDpr = dpr;
+  specCanvas.width = Math.round(w * dpr);
+  specCanvas.height = Math.round(h * dpr);
+  const n = SPEC_BANDS.length;
+  if (n !== specN) {
+    specN = n;
+    specVal = new Float32Array(n);
+    specPeak = new Float32Array(n);
+    specPeakV = new Float32Array(n);
+    specPeakHold = new Float64Array(n);
+    // per-bar wobble for the fake spectrum, so neighbouring bars don't move in lockstep
+    specSeed = Array.from({ length: n }, () =>
+      [0.6 + Math.random() * 1.8, Math.random() * 6.28, 1.7 + Math.random() * 3, Math.random() * 6.28]);
+    layoutSpecBins();
+  }
+  specFill = null;
+  specIdle = false;
+}
+
+// which FFT bins feed each band: [first bin, last bin, centre bin]. Bass bands
+// are narrower than one bin, so those read the spectrum at their centre instead.
+function layoutSpecBins() {
+  if (!specAnalyser || !specN) return;
+  const binHz = ctx.sampleRate / specAnalyser.fftSize;
+  const last = specAnalyser.frequencyBinCount - 1;
+  specBins = new Float32Array(specN * 3);
+  for (let i = 0; i < specN; i++) {
+    const fc = SPEC_BANDS[i];
+    specBins[i * 3] = Math.min(last, fc / THIRD / binHz);
+    specBins[i * 3 + 1] = Math.min(last, fc * THIRD / binHz);
+    specBins[i * 3 + 2] = Math.min(last, fc / binHz);
+  }
+}
+
+function fakeSpecTarget(i, x, ts, p) {
+  const sd = specSeed[i];
+  if (p.speech) {
+    // a voice: energy in the low mids, in syllables, with pauses between phrases
+    const band = Math.exp(-Math.pow((x - 0.38) / 0.2, 2));
+    const syll = Math.pow(Math.abs(Math.sin(ts * 5.2 + 2 * Math.sin(ts * 1.3))), 0.7);
+    const phrase = sStep(-0.35, 0.35, Math.sin(ts * 0.8 + 3 * Math.sin(ts * 0.27)));
+    return sClamp(band * (0.3 + 0.5 * syll) * phrase * (1 + 0.25 * Math.sin(ts * sd[0] + sd[1])) + 0.03);
+  }
+  // music: falls off toward the treble, with a gentle bump in the mids
+  let v = 0.66 - p.tilt * x + 0.07 * Math.sin(x * 7 + 1);
+  v += 0.1 * Math.sin(ts * sd[0] + sd[1]) + 0.06 * Math.sin(ts * sd[2] + sd[3]);
+  if (p.bpm) {
+    const beat = ts * p.bpm / 60;
+    const kick = Math.exp(-(beat % 1) * 6);            // on the beat, low end
+    const hat = Math.exp(-((beat + 0.5) % 1) * 12);    // off the beat, top end
+    v += p.kick * kick * Math.max(0, 1 - x * 3.5);
+    v += p.hat * hat * sStep(0.55, 1, x);
+    v *= 0.9 + 0.1 * kick;
+  } else {
+    v *= 0.72 + 0.28 * Math.sin(ts * 0.45 + x * 2.2);   // no drums: slow swells
+  }
+  return sClamp(v * (0.9 + 0.1 * Math.sin(ts * 0.17)));
+}
+
+function drawSpectrum(t, dt, mg, buf) {
+  if (!specOpen && t > specDrawUntil) return;
+  if (!specN) { sizeSpec(); if (!specN) return; }
+  if (RM.matches && t - specLastDraw < 80) return;   // reduced motion: ~12 fps, softer
+  const step = Math.min(200, Math.max(1, RM.matches ? t - specLastDraw : dt));
+  specLastDraw = t;
+
+  const n = specN, ts = t / 1000;
+  const mode = live && mg > 0.002 ? (fake ? 'fake' : 'real') : buf > 0.02 ? 'search' : 'idle';
+  if (mode === 'real') specAnalyser.getByteFrequencyData(specData);
+  const prof = mode === 'fake' ? (current && SPEC_FAKE[current.cat.id]) || SPEC_FAKE.other : null;
+  const sweep = (t % PING_EVERY) / PING_EVERY * 1.4 - 0.2;
+  const up = RM.matches ? 140 : 45, down = RM.matches ? 380 : 190;   // ms: rise fast, fall slow
+
+  let moving = false;
+  for (let i = 0; i < n; i++) {
+    const x = i / (n - 1);
+    let target = 0;
+    if (mode === 'real') {
+      const lo = specBins[i * 3], hi = specBins[i * 3 + 1];
+      let m = 0;
+      if (hi - lo < 2) {
+        // narrow band: read between the two nearest bins at its centre
+        const c = specBins[i * 3 + 2], b = Math.floor(c), f = c - b;
+        m = specData[b] * (1 - f) + specData[Math.min(b + 1, specData.length - 1)] * f;
+      } else {
+        for (let b = Math.round(lo), e = Math.round(hi); b <= e; b++) if (specData[b] > m) m = specData[b];
+      }
+      // music has far less energy up top; tilt it back so the right side isn't dead
+      target = sClamp(m / 255 * (0.82 + 0.42 * x)) * mg;
+    } else if (mode === 'fake') {
+      target = fakeSpecTarget(i, x, ts, prof) * mg;
+    } else if (mode === 'search') {
+      const d = (x - sweep) / 0.09;
+      target = 0.18 * buf * Math.exp(-d * d);
+    }
+    const cur = specVal[i];
+    const v = cur + (target - cur) * (1 - Math.exp(-step / (target > cur ? up : down)));
+    specVal[i] = v;
+    // peak caps: hold for a beat, then fall with a little gravity
+    if (v >= specPeak[i]) { specPeak[i] = v; specPeakV[i] = 0; specPeakHold[i] = t + 380; }
+    else if (t > specPeakHold[i]) {
+      specPeakV[i] += 1.8 * step / 1000;
+      specPeak[i] = Math.max(v, specPeak[i] - specPeakV[i] * step / 1000);
+    }
+    if (v > 0.002 || specPeak[i] > 0.002 || target > 0.002) moving = true;
+  }
+
+  const sim = mode === 'fake';
+  if (specTag.hidden === sim) specTag.hidden = !sim;
+
+  // everything at rest: paint the dots once, then skip frames until something moves
+  if (!moving) { if (specIdle) return; specIdle = true; } else specIdle = false;
+
+  // columns of dots, like an LED meter. Every dot is always there (dim when
+  // unlit); a column lights from the bottom up. The topmost lit dot fades in
+  // with the fraction of the next step, so levels glide rather than tick.
+  const W = specCanvas.width, H = specCanvas.height, d = specDpr;
+  const pitch = W / n;                              // column spacing
+  const dia = Math.min(pitch * 0.62, 6 * d), rad = dia / 2;
+  const rowPitch = dia + 2.5 * d;
+  const rows = Math.max(4, Math.floor((H + 2.5 * d) / rowPitch));
+  const y0 = H - rad;                               // centre of the bottom row
+  if (!specFill) {
+    specFill = sg.createLinearGradient(0, 0, 0, H);
+    specFill.addColorStop(0, `rgba(${specRGB}, 1)`);
+    specFill.addColorStop(1, `rgba(${specRGB}, 0.45)`);
+    specFloor = `rgba(${specRGB}, 0.13)`;
+  }
+  sg.clearRect(0, 0, W, H);
+  const dotAt = (cx, row) => {
+    const cy = y0 - row * rowPitch;
+    sg.moveTo(cx + rad, cy);
+    sg.arc(cx, cy, rad, 0, Math.PI * 2);
+  };
+
+  // unlit dots, then fully lit dots: one path and one fill each
+  const lit = specLit || (specLit = new Float32Array(SPEC_BANDS.length));
+  sg.fillStyle = specFloor;
+  sg.beginPath();
+  for (let i = 0; i < n; i++) {
+    const level = specVal[i] * rows;
+    lit[i] = level;
+    const cx = (i + 0.5) * pitch;
+    for (let r = Math.ceil(level); r < rows; r++) dotAt(cx, r);
+  }
+  sg.fill();
+  sg.fillStyle = specFill;
+  sg.beginPath();
+  for (let i = 0; i < n; i++) {
+    const full = Math.floor(lit[i]), cx = (i + 0.5) * pitch;
+    for (let r = 0; r < full && r < rows; r++) dotAt(cx, r);
+  }
+  sg.fill();
+
+  // the partly lit top dot in each column, over its dim twin
+  for (let i = 0; i < n; i++) {
+    const full = Math.floor(lit[i]), frac = lit[i] - full;
+    if (frac < 0.04 || full >= rows) continue;
+    sg.globalAlpha = frac;
+    sg.beginPath();
+    dotAt((i + 0.5) * pitch, full);
+    sg.fill();
+  }
+  sg.globalAlpha = 1;
+
+  // peak: one bright dot that hangs above the column, then drops
+  sg.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  sg.beginPath();
+  for (let i = 0; i < n; i++) {
+    const pr = Math.min(rows - 1, Math.ceil(specPeak[i] * rows - 0.5));
+    if (specPeak[i] < 0.06 || pr < Math.ceil(lit[i])) continue;
+    dotAt((i + 0.5) * pitch, pr);
+  }
+  sg.fill();
+}
+let specLit = null;
+
+function setSpecOpen(v, save = true) {
+  specOpen = v;
+  panelEl.classList.toggle('spec-open', v);
+  specToggle.setAttribute('aria-expanded', String(v));
+  const label = v ? 'Hide spectrum' : 'Show spectrum';
+  specToggle.setAttribute('aria-label', label);
+  specToggle.title = label + ' (V)';
+  if (v) {
+    sizeSpec();
+    // start from the floor, so the bars rise into place as the drawer opens
+    if (specVal) { specVal.fill(0); specPeak.fill(0); specPeakV.fill(0); }
+    specIdle = false;
+    specLastDraw = performance.now();
+  } else specDrawUntil = performance.now() + 340;   // keep drawing while it closes
+  if (save) try { localStorage.setItem(SPEC_KEY, v ? '1' : '0'); } catch (e) { /* private mode */ }
+}
+specToggle.onclick = () => setSpecOpen(!specOpen);
+if (window.ResizeObserver) new ResizeObserver(sizeSpec).observe(specCanvas);
+else addEventListener('resize', sizeSpec);
+try { if (localStorage.getItem(SPEC_KEY) === '1') setSpecOpen(true, false); } catch (e) { /* storage blocked */ }
+
 /* ---------- main loop: the crosshair is the tuning needle ---------- */
 let on = false, pending = null, pendingSince = 0;
 let lastFrame = 0, lastStatic = 0, lastLit = -1;
@@ -2013,6 +2358,8 @@ function frame(t) {
   setStyle(crossHalo, 'opacity', Math.min(1, 0.15 + cg * 0.85 + flash * 0.6).toFixed(2));
   setStyle(cross, 'transform', RM.matches ? '' : `scale(${(1 + cg * 0.18 + flash * 0.06).toFixed(3)})`);
   setStyle(beaconHalo, 'opacity', (0.45 + g * 0.55).toFixed(2));
+
+  drawSpectrum(t, dt, mg, buf);
 
   // signal meter: the held station always reads full
   const lit = held ? bars.length : target ? Math.round(strength * bars.length) : 0;
@@ -2428,8 +2775,5 @@ loadStations().then(list => {
   };
 });
 </script>
-<!-- Cloudflare Web Analytics -->
-<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b7c014be51644efbafefb1ce983794ee"}'></script>
-<!-- End Cloudflare Web Analytics -->
 </body>
 </html>
