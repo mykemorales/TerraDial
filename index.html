@@ -243,22 +243,19 @@
 
   button:focus-visible { outline: 1.5px solid var(--c); outline-offset: 2px; }
 
-  #mute, #random { display: inline-flex; align-items: center; gap: 6px; }
-  #mute .off, #mute.active .on { display: none; }
-  #mute.active .off { display: block; }
-  #mute.active { --c: #ff5e6c; }
+  #random { display: inline-flex; align-items: center; gap: 6px; }
 
-  /* phones: icon-only Mute/Random so title + genre + controls fit one row,
+  /* phones: icon-only Random so title + genre + Random fit one row,
      sized up to a comfortable ~44px thumb target */
   @media (max-width: 560px) {
     #top { gap: 6px; }
     #top h1 { font-size: 15px; }
     #top button { min-height: 44px; font-size: 13px; }
-    #mute .label, #random .label {
+    #random .label {
       position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
     }
-    #mute, #random { min-width: 44px; padding: 0 12px; justify-content: center; }
-    #mute .ic, #random .ic { width: 18px; height: 18px; }
+    #random { min-width: 44px; padding: 0 12px; justify-content: center; }
+    #random .ic { width: 18px; height: 18px; }
     #genreBtn { max-width: 140px; padding: 0 14px; }
     #genreBtn .dot { width: 8px; height: 8px; }
     #genreBtn .chev { width: 12px; height: 12px; }
@@ -288,7 +285,6 @@
     padding: 4px 0;               /* room so the link underline isn't clipped */
     -webkit-user-select: none; user-select: none;
   }
-  #footer .heart { display: inline-block; width: 11px; height: 11px; color: #ff5e6c; vertical-align: -1px; margin: 0 1px; }
   #footer a {
     flex: none; pointer-events: auto;
     display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 2px;
@@ -447,8 +443,10 @@
     100%    { transform: translateX(-50%); }
   }
 
-  /* back, hold and favourite: 40px tap targets that don't grow the row.
-     All three sit together on the right, after the station name. */
+  /* mute, back, hold and favourite: 40px tap targets that don't grow the row.
+     All four sit together on the right, after the station name. Mute comes
+     first and is always there (it also silences the static); the other three
+     appear once a station is tuned. */
   .icon-btn {
     flex: none; display: grid; place-items: center;
     width: 40px; height: 40px; margin: -10px -6px; padding: 0;
@@ -463,9 +461,14 @@
   #fav[aria-pressed="true"] svg { fill: currentColor; }
   #hold .locked, #hold[aria-pressed="true"] .unlocked { display: none; }
   #hold[aria-pressed="true"] .locked { display: block; }
+  /* mute: the speaker gets a slash and turns red while muted */
+  #mute .off, #mute[aria-pressed="true"] .on { display: none; }
+  #mute[aria-pressed="true"] .off { display: block; }
+  #mute[aria-pressed="true"] { color: #ff5e6c; }
   @media (hover: hover) and (pointer: fine) {
     .icon-btn:hover { color: var(--text); }
     #fav[aria-pressed="true"]:hover, #hold[aria-pressed="true"]:hover { color: var(--accent); }
+    #mute[aria-pressed="true"]:hover { color: #ff5e6c; }
   }
 
   /* held: the crosshair only browses, so it goes quiet and neutral */
@@ -744,11 +747,6 @@
       <i class="dot"></i><span class="label">All</span>
       <svg class="chev" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 3.5 3 3 3-3"/></svg>
     </button>
-    <button id="mute" aria-pressed="false" title="Mute (M)">
-      <svg class="ic on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
-      <svg class="ic off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>
-      <span class="label">Mute</span>
-    </button>
     <button id="random" title="Fly to a random station">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
       <span class="label">Random</span>
@@ -772,6 +770,10 @@
   </div>
   <div class="name-row">
     <div id="name" class="empty">Searching the airwaves</div>
+    <button id="mute" class="icon-btn" aria-pressed="false" aria-label="Mute" title="Mute (M)">
+      <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+      <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>
+    </button>
     <button id="back" class="icon-btn" aria-label="Back to previous station" title="Back to previous station (B)" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
     </button>
@@ -808,7 +810,7 @@
     <!-- a real link to #about, so it works (and can be shared) even before the script runs -->
     <a class="about" href="#about" aria-haspopup="dialog">About</a>
   </span>
-  <span class="credit">Made with <svg class="heart" viewBox="0 0 24 24" fill="currentColor" aria-label="love" role="img"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.7 4.5c2.2 0 3.7 1.2 5.3 3.1 1.6-1.9 3.1-3.1 5.3-3.1 3.7 0 5.8 3.7 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg> by <a class="author" href="https://moralesmike.com" target="_blank" rel="noopener">mikemorales</a></span>
+  <span class="credit">Crafted by <a class="author" href="https://moralesmike.com" target="_blank" rel="noopener">mikemorales</a></span>
 </footer>
 
 <!-- About. Plain HTML on purpose: search engines and AI tools read it straight
@@ -937,14 +939,49 @@ function classify(tags) {
   return OTHER;
 }
 
-/* ---------- station data (Radio Browser API) ---------- */
+/* ---------- station data ----------
+   Fastest source first:
+   1. this browser's saved copy: instant on a return visit. Once it's 6 hours
+      old a fresh list is fetched quietly for next time; after a week it's dropped.
+   2. the Worker's /stations list: built from Radio Browser every few hours and
+      trimmed to what TerraDial uses, so it's one small download
+   3. Radio Browser directly, as before, if the Worker can't be reached
+   Every request has a time limit, so a slow server can't hold up the page.
+   Stations travel as compact rows:
+     [id, name, url, lat, lng, country, state, countrycode, tags, codec] */
 const SERVERS = ['de1', 'de2', 'fi1', 'nl1', 'at1'];
-async function api(query) {
-  for (const s of SERVERS) {
-    try {
-      const r = await fetch(`https://${s}.api.radio-browser.info/json/stations/search?${query}`);
-      if (r.ok) return await r.json();
-    } catch (e) { /* try next server */ }
+const LIST_KEY = 'terradial.stations.v1';
+const LIST_FRESH = 6 * 3600e3, LIST_MAX = 7 * 24 * 3600e3;   // ms
+const LIST_MIN = 500;            // fewer rows than this means something went wrong
+
+// fetch JSON, giving up after `ms` (covers the download, not just the reply)
+async function getJSON(url, ms) {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ac.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+
+// Radio Browser runs several mirrors; whichever answers a tiny request first
+// goes to the front of the list, so a slow or dead mirror is skipped
+let serverOrder = null;
+function rbServers() {
+  return serverOrder || (serverOrder = new Promise(res => {
+    let left = SERVERS.length;
+    for (const s of SERVERS) {
+      getJSON(`https://${s}.api.radio-browser.info/json/stats`, 2500).then(
+        () => res([s, ...SERVERS.filter(x => x !== s)]),
+        () => { if (--left === 0) res(SERVERS); });
+    }
+  }));
+}
+async function api(query, ms = 10000) {
+  for (const s of await rbServers()) {
+    try { return await getJSON(`https://${s}.api.radio-browser.info/json/stations/search?${query}`, ms); }
+    catch (e) { /* try the next mirror */ }
   }
   return [];
 }
@@ -970,36 +1007,86 @@ function playable(codec) {
   return true; // unknown codec: let it try
 }
 
-async function loadStations() {
+// one Radio Browser station → a compact row, or null if TerraDial can't use it
+function toRow(s) {
+  const url = s.url_resolved || s.url || '';
+  const lat = parseFloat(s.geo_lat), lng = parseFloat(s.geo_long);
+  if (!url.startsWith('https://') || s.hls === 1 || /\.m3u8?(\?|$)|\.pls(\?|$)/i.test(url)) return null;
+  if (!isFinite(lat) || !isFinite(lng) || (lat === 0 && lng === 0)) return null;
+  const name = (s.name || '').trim();
+  if (!name || !s.stationuuid) return null;
+  return [s.stationuuid, name, url, +lat.toFixed(4), +lng.toFixed(4),
+    s.country || '', s.state || '', s.countrycode || '', (s.tags || '').toLowerCase(), s.codec || ''];
+}
+
+// the fallback: the same queries the Worker makes, straight from the browser
+async function rowsFromRadioBrowser() {
   const base = 'has_geo_info=true&hidebroken=true&order=clickcount&reverse=true';
   const genreTags = CATS.flatMap(c => c.tags);
   const lists = await Promise.all([
-    api(base + '&limit=3000'),
+    api(base + '&limit=3000', 20000),
     ...genreTags.map(t => api(`${base}&tag=${encodeURIComponent(t)}&limit=400`))
   ]);
-
-  const seen = new Map();
+  const seen = new Set(), rows = [];
   for (const s of lists.flat()) {
-    if (seen.has(s.stationuuid)) continue;
-    const url = s.url_resolved || s.url || '';
-    const lat = parseFloat(s.geo_lat), lng = parseFloat(s.geo_long);
-    if (!url.startsWith('https://') || s.hls === 1 || /\.m3u8?(\?|$)|\.pls(\?|$)/i.test(url)) continue;
-    if (!isFinite(lat) || !isFinite(lng) || (lat === 0 && lng === 0)) continue;
-    if (!playable(s.codec)) continue;
-    const name = (s.name || '').trim();
-    if (!name) continue;
-    const tags = (s.tags || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-    seen.set(s.stationuuid, {
-      id: s.stationuuid, name, url, lat, lng,
-      country: s.country || '', state: s.state || '', cc: s.countrycode || '',
-      tags, cat: classify(tags)
-    });
+    const row = toRow(s);
+    if (!row || seen.has(row[0])) continue;
+    seen.add(row[0]);
+    rows.push(row);
+  }
+  return rows;
+}
+
+async function fetchRows() {
+  if (META_URL) {
+    try {
+      const j = await getJSON(META_URL.replace(/\/+$/, '') + '/stations', 10000);
+      if (j && Array.isArray(j.s) && j.s.length >= LIST_MIN) return j.s;
+    } catch (e) { /* Worker unreachable: go to Radio Browser */ }
+  }
+  return rowsFromRadioBrowser();
+}
+
+function readSavedList() {
+  try {
+    const j = JSON.parse(localStorage.getItem(LIST_KEY) || 'null');
+    if (j && j.at && Array.isArray(j.s) && j.s.length >= LIST_MIN) return j;
+  } catch (e) { /* blocked or corrupt */ }
+  return null;
+}
+function saveList(rows) {
+  if (!rows || rows.length < LIST_MIN) return;
+  try { localStorage.setItem(LIST_KEY, JSON.stringify({ at: Date.now(), s: rows })); }
+  catch (e) { try { localStorage.removeItem(LIST_KEY); } catch (e2) {} }   // full: don't keep a stale copy
+}
+
+async function loadStations() {
+  const saved = readSavedList();
+  const age = saved ? Date.now() - saved.at : Infinity;
+  if (saved && age < LIST_MAX) {
+    if (age > LIST_FRESH) fetchRows().then(saveList, () => {});   // fresh copy for next visit
+    return buildStations(saved.s);
+  }
+  const rows = await fetchRows();
+  saveList(rows);
+  return buildStations(rows);
+}
+
+function buildStations(rows) {
+  const seen = new Set(), out = [];
+  for (const r of rows) {
+    const [id, name, url, lat, lng, country, state, cc, tagStr, codec] = r;
+    if (!id || seen.has(id) || !isFinite(lat) || !isFinite(lng)) continue;
+    // only stations whose audio format this browser can actually play
+    if (!playable(codec)) continue;
+    seen.add(id);
+    const tags = String(tagStr || '').split(',').map(t => t.trim()).filter(Boolean);
+    out.push({ id, name, url, lat, lng, country, state, cc, tags, cat: classify(tags) });
   }
 
   // Many stations share a city's exact coordinates; fan them out in a small spiral
   // so each one can be tuned in separately.
   const stacks = new Map();
-  const out = [...seen.values()];
   for (const st of out) {
     const key = st.lat.toFixed(2) + ',' + st.lng.toFixed(2);
     const n = stacks.get(key) || 0;
@@ -1528,13 +1615,16 @@ function goBack() {
 }
 backBtn.onclick = goBack;
 
-/* ---------- mute ---------- */
+/* ---------- mute ----------
+   The speaker button on the station card. It silences everything, static
+   included, so it's there even before a station is tuned. */
 function setMuted(v) {
   muted = v;
   const b = $('mute');
-  b.classList.toggle('active', v);
   b.setAttribute('aria-pressed', String(v));
-  b.querySelector('.label').textContent = v ? 'Unmute' : 'Mute';
+  const label = v ? 'Unmute' : 'Mute';
+  b.setAttribute('aria-label', label);
+  b.title = label + ' (M)';
   if (master) master.gain.setTargetAtTime(v ? 0 : 1, ctx.currentTime, 0.015);
   if (fake && v) setElVol(plainEl, 0); // direct-play stations bypass Web Audio
   renderStatus();
